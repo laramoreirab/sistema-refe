@@ -3,7 +3,7 @@
 :root {
   --background: #f4f1e6;
   --foreground: #163028;
-  --header-h: 4.75rem;
+  --header-h: 4.25rem;
 }
 
 @theme inline {
@@ -29,7 +29,7 @@ body {
 
 @media (min-width: 768px) {
   :root {
-    --header-h: 5.25rem;
+    --header-h: 4.75rem;
   }
 }
 

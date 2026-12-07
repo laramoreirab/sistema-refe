@@ -3,37 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { IconAlert, IconArrowLeft, IconArrowRight, IconDelete, IconHelp, IconLock } from "@/components/icons";
+import { IconAlert, IconArrowLeft, IconArrowRight, IconHelp, IconLock } from "@/components/icons";
 import { Screen } from "@/components/screen";
 import { validarSenha } from "@/lib/api";
 
 const TAMANHO = 6;
-const TECLADO = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "DEL"];
-
 export default function SenhaPage() {
   const router = useRouter();
   const campo = useRef(null);
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
-
-  function digitar(digito) {
-    if (carregando || senha.length >= TAMANHO) return;
-    setSenha((atual) => atual + digito);
-    if (erro) setErro("");
-  }
-
-  function apagar() {
-    if (carregando) return;
-    setSenha((atual) => atual.slice(0, -1));
-    if (erro) setErro("");
-  }
-
-  function limpar() {
-    if (carregando) return;
-    setSenha("");
-    if (erro) setErro("");
-  }
 
   function aoDigitarTeclado(valor) {
     const digitos = valor.replace(/\D/g, "").slice(0, TAMANHO);
@@ -66,46 +46,40 @@ export default function SenhaPage() {
     }
   }
 
-  function pressionarTecla(tecla) {
-    if (tecla === "C") return limpar();
-    if (tecla === "DEL") return apagar();
-    digitar(tecla);
-  }
-
   return (
     <Screen variant="senha">
-      <div className="relative z-10 mx-auto flex min-h-[calc(100dvh-var(--header-h))] w-full max-w-xl flex-col px-5 py-5 md:max-w-2xl md:px-8 md:py-6">
+      <div className="relative z-10 mx-auto flex min-h-[calc(100dvh-var(--header-h))] w-full max-w-xl flex-col px-5 py-3 md:max-w-2xl md:px-8 md:py-5">
         <Link
           href="/"
-          className="inline-flex w-fit items-center gap-2 rounded-full px-1 py-2 text-base font-extrabold text-ink md:text-lg"
+          className="inline-flex w-fit items-center gap-1.5 rounded-full px-1 py-1.5 text-xs font-extrabold text-ink md:text-base"
         >
           <IconArrowLeft />
           Voltar
         </Link>
 
-        <div className="flex flex-1 flex-col items-center justify-center pb-4">
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-white text-brand shadow-sm md:h-20 md:w-20">
-            <IconLock className="h-8 w-8 md:h-9 md:w-9" />
+        <div className="flex flex-1 flex-col items-center justify-center pb-2">
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-[#ffebc4] text-[#ed7c20] md:h-16 md:w-16">
+            <IconLock className="h-6 w-6 md:h-8 md:w-8" />
           </span>
-          <h1 className="mt-5 text-center text-2xl font-extrabold tracking-tight text-ink md:text-4xl">
+          <h1 className="mt-3 text-center text-lg font-extrabold tracking-tight text-ink md:mt-5 md:text-4xl">
             Digite sua senha temporária
           </h1>
-          <p className="mt-2 max-w-md text-center text-sm font-semibold text-muted md:text-base">
+          <p className="mt-0.5 max-w-md text-center text-[11px] font-semibold text-muted md:mt-2 md:text-base">
             A senha foi enviada após a confirmação da compra.
           </p>
 
           <div
-            className={`relative mt-7 w-full max-w-md ${erro ? "animate-shake" : ""}`}
+            className={`relative mt-3 w-full max-w-[340px] ${erro ? "animate-shake" : ""} md:mt-7 md:max-w-md`}
             onClick={() => campo.current?.focus()}
           >
-            <div className="grid grid-cols-6 gap-2 md:gap-3">
+            <div className="grid grid-cols-6 gap-1.5 md:gap-3">
               {Array.from({ length: TAMANHO }).map((_, index) => {
                 const preenchido = index < senha.length;
                 const ativo = index === senha.length && !carregando;
                 return (
                   <div
                     key={index}
-                    className={`grid h-12 place-items-center rounded-2xl border-2 bg-white text-2xl font-extrabold leading-none text-ink shadow-sm md:h-14 md:rounded-[1.25rem] md:text-3xl ${
+                    className={`grid h-8 place-items-center rounded-md border bg-white text-base font-extrabold leading-none text-ink md:h-14 md:rounded-[1.25rem] md:border-2 md:text-3xl ${
                       erro
                         ? "border-danger"
                         : ativo
@@ -134,52 +108,30 @@ export default function SenhaPage() {
           </div>
 
           {erro ? (
-            <p className="mt-4 flex max-w-md items-center justify-center gap-2 rounded-2xl bg-peach px-4 py-3 text-center text-sm font-extrabold text-warn md:text-base" role="alert">
+            <p className="mt-2 flex max-w-[340px] items-center justify-center gap-2 rounded-xl bg-peach px-3 py-2 text-center text-[10px] font-extrabold text-warn md:mt-4 md:max-w-md md:rounded-2xl md:px-4 md:py-3 md:text-base" role="alert">
               <IconAlert className="shrink-0" />
               {erro}
             </p>
           ) : (
-            <p className="mt-4 flex w-full max-w-md items-center justify-center gap-2 rounded-2xl bg-peach px-4 py-3 text-center text-sm font-bold text-warn md:py-3.5 md:text-base">
-              <IconAlert className="mt-0.5 shrink-0" />
+            <p className="mt-2 flex w-full max-w-[340px] items-center justify-center gap-1.5 rounded-xl bg-peach px-3 py-1.5 text-center text-[9px] font-bold text-warn md:mt-4 md:max-w-md md:gap-2 md:rounded-2xl md:px-4 md:py-3.5 md:text-base">
+              <IconAlert className="h-4 w-4 shrink-0 md:mt-0.5 md:h-5 md:w-5" />
               A senha é válida para apenas uma retirada.
             </p>
           )}
-
-          <div className="mt-6 grid w-full max-w-md grid-cols-3 gap-2.5 md:mt-7 md:gap-3">
-            {TECLADO.map((tecla) => {
-              const utilitaria = tecla === "C" || tecla === "DEL";
-              return (
-                <button
-                  key={tecla}
-                  type="button"
-                  onClick={() => pressionarTecla(tecla)}
-                  disabled={carregando}
-                  className={`grid h-12 place-items-center rounded-2xl text-xl font-extrabold shadow-sm transition active:scale-95 disabled:opacity-50 md:h-14 md:text-2xl ${
-                    utilitaria
-                      ? "bg-peach text-warn"
-                      : "bg-white text-ink hover:bg-mint"
-                  }`}
-                  aria-label={tecla === "C" ? "Limpar" : tecla === "DEL" ? "Apagar" : `Dígito ${tecla}`}
-                >
-                  {tecla === "C" ? "C" : tecla === "DEL" ? <IconDelete className="h-6 w-6 md:h-7 md:w-7" /> : tecla}
-                </button>
-              );
-            })}
-          </div>
 
           <button
             type="button"
             onClick={validar}
             disabled={carregando || senha.length !== TAMANHO}
-            className="mt-5 inline-flex h-14 w-full max-w-md items-center justify-center gap-2 rounded-2xl bg-brand text-base font-extrabold text-white shadow-[0_12px_24px_rgba(26,125,69,0.25)] transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50 md:h-16 md:rounded-[1.25rem] md:text-lg"
+            className="mt-3 inline-flex h-11 w-full max-w-[340px] items-center justify-center gap-2 rounded-lg bg-brand text-xs font-extrabold text-white shadow-[0_8px_16px_rgba(26,125,69,0.2)] transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50 md:mt-5 md:h-16 md:max-w-md md:rounded-[1.25rem] md:text-lg"
           >
             {carregando ? "Validando..." : "Validar senha"}
             <IconArrowRight />
           </button>
         </div>
 
-        <p className="mb-8 flex items-center justify-center gap-2 text-center text-sm font-bold text-muted md:text-base">
-          <IconHelp className="text-brand" />
+        <p className="mx-auto mb-7 flex w-fit items-center justify-center gap-1.5 text-left text-[9px] font-bold text-muted md:mb-8 md:gap-2 md:text-base">
+          <IconHelp className="h-3.5 w-3.5 shrink-0 text-brand md:h-4 md:w-4" />
           <span>
             Problemas com a senha?
             <span className="mt-0.5 block font-semibold">Procure um atendente.</span>

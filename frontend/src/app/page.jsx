@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { IconArrowRight, IconCard, IconKey, IconSpark } from "@/components/icons";
+import { IconArrowRight, IconCard, IconKey } from "@/components/icons";
 import { Screen } from "@/components/screen";
 import { ultimaLeituraRfid } from "@/lib/api";
 import { CHAVE_ULTIMA_LEITURA, salvarAluno } from "@/lib/sessao";
@@ -64,7 +64,6 @@ export default function BoasVindasPage() {
             Escolha uma opção para continuar.
           </p>
           <p className="relative order-4 mt-2 max-w-[220px] font-hand text-[1.7rem] font-semibold leading-tight text-ink md:text-3xl lg:order-none lg:mt-16">
-            <IconSpark className="absolute -left-3 -top-5 h-8 w-8" />
             Seu intervalo é curto demais pra ficar em fila.
           </p>
         </div>
@@ -72,9 +71,9 @@ export default function BoasVindasPage() {
         <div className="flex flex-col gap-4 md:gap-5">
           <Link
             href="/senha"
-            className="flex items-center gap-4 rounded-[28px] bg-sun px-4 py-4 shadow-[0_10px_28px_rgba(20,48,40,0.06)] transition hover:-translate-y-0.5 md:gap-5 md:px-6 md:py-5"
+            className="flex items-center gap-4 rounded-[28px] bg-white px-4 py-4 shadow-[0_10px_28px_rgba(20,48,40,0.08)] transition hover:-translate-y-0.5 md:gap-5 md:px-6 md:py-5"
           >
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/75 text-ink md:h-16 md:w-16">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-sun text-ink md:h-16 md:w-16">
               <IconKey className="h-7 w-7 md:h-8 md:w-8" />
             </span>
             <span className="min-w-0 flex-1 text-left">
