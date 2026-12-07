@@ -1,6 +1,7 @@
 import { ApiError } from '../dev-utils/ApiError.js';
 import { prepararRetirada, confirmarEntrega } from '../models/TotemModel.js';
-import { publicarComandoTotem } from '../config/mqtt.js';
+import { publicarComandoTotem, obterUltimaLeituraRfid } from '../config/mqtt.js';
+import prisma from '../config/prisma.js';
 
 // Converte motivos do model em códigos HTTP claros para o cliente do totem.
 const statusPorMotivo = {
@@ -52,6 +53,40 @@ class TotemController {
         mensagem: 'Senha válida. Retire a tag RFID na bandeja.',
         dispensacaoId: resultado.dispensacao.id,
         comando,
+      });
+    } catch (erro) {
+      return next(erro);
+    }
+  }
+
+  // Devolve à tela do totem o resultado da última carteirinha lida pelo RFID.
+  static async ultimaLeituraRfid(req, res, next) {
+    try {
+      const leitura = obterUltimaLeituraRfid(req.totem.id);
+      if (!leitura) {
+        return res.json({ sucesso: true, disponivel: false });
+      }
+      return res.json({ sucesso: true, disponivel: true, leitura });
+    } catch (erro) {
+      return next(erro);
+    }
+  }
+
+  // Informa o andamento da dispensação para a tela aguardar a entrega da tag.
+  static async statusDispensacao(req, res, next) {
+    try {
+      const dispensacao = await prisma.dispensacao.findUnique({
+        where: { id: req.params.id },
+        select: { id: true, status: true, expiraEm: true, totemId: true },
+      });
+      if (!dispensacao || dispensacao.totemId !== req.totem.id) {
+        throw ApiError.naoEncontrado('Dispensação');
+      }
+      return res.json({
+        sucesso: true,
+        dispensacaoId: dispensacao.id,
+        status: dispensacao.status,
+        expiraEm: dispensacao.expiraEm,
       });
     } catch (erro) {
       return next(erro);

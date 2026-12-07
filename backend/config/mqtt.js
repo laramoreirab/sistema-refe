@@ -7,6 +7,10 @@ const brokerUrl = process.env.MQTT_URL;
 const prefixoTopico = process.env.MQTT_TOPIC_PREFIX || 'refe/totens';
 let clienteMqtt = null;
 
+// Guarda a última resposta RFID de cada totem para o frontend consultar via HTTP.
+const ultimasLeiturasRfid = new Map();
+const VALIDADE_LEITURA_MS = 2 * 60 * 1000;
+
 // Inicia a conexão com o broker e recebe leituras RFID publicadas pelos ESP32.
 if (brokerUrl) {
   clienteMqtt = mqtt.connect(brokerUrl, {
@@ -48,10 +52,28 @@ async function receberEventoTotem(topico, payload) {
     await prisma.totem.update({ where: { id: totemId }, data: { ultimoContatoEm: new Date() } });
     const resposta = await processarLeituraRfid(String(evento.uidRfid).trim(), totemId);
     publicarResposta(topicoResposta, resposta);
+    registrarLeituraRfid(totemId, resposta);
   } catch (erro) {
     console.error('Falha ao processar evento MQTT do totem:', erro.message);
     publicarResposta(topicoResposta, { tipo: 'ERRO', mensagem: 'Não foi possível processar a leitura RFID.' });
   }
+}
+
+// Registra o resultado da leitura para a tela do totem buscar por HTTP.
+function registrarLeituraRfid(totemId, resposta) {
+  if (!resposta || resposta.tipo !== 'RESULTADO_RFID') return;
+  ultimasLeiturasRfid.set(totemId, { ...resposta, recebidoEm: new Date().toISOString() });
+}
+
+// Retorna a última leitura RFID ainda válida do totem, se houver.
+export function obterUltimaLeituraRfid(totemId) {
+  const leitura = ultimasLeiturasRfid.get(totemId);
+  if (!leitura) return null;
+  if (Date.now() - new Date(leitura.recebidoEm).getTime() > VALIDADE_LEITURA_MS) {
+    ultimasLeiturasRfid.delete(totemId);
+    return null;
+  }
+  return leitura;
 }
 
 // Publica um comando de liberação para o totem usando QoS 1.

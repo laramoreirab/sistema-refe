@@ -133,7 +133,7 @@ export async function consultarCarteirinha(uidRfid, totemId) {
   return prisma.$transaction(async (tx) => {
     const carteirinha = await tx.carteirinha.findUnique({
       where: { uidRfid },
-      include: { usuario: { include: { conta: { include: { movimentacoes: { orderBy: { criadoEm: 'desc' }, take: 20 } } } } },
+      include: { usuario: { include: { conta: { include: { movimentacoes: { orderBy: { criadoEm: 'desc' }, take: 20 } } } } } },
     });
     if (!carteirinha) {
       await tx.consultaCarteirinha.create({ data: { totemId, uidLido: uidRfid, resultado: 'CARTEIRINHA_DESCONHECIDA' } });

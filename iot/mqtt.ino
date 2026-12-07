@@ -18,7 +18,15 @@ const char* PREFIXO_TOPICO = "refe/totens";
 // Pinagem do leitor conforme os arquivos de referência em iot/.
 constexpr uint8_t PINO_SDA_RFID = 5;
 constexpr uint8_t PINO_RST_RFID = 22;
-constexpr uint8_t PINO_ATUADOR = 26; // saída para módulo/driver externo, não para motor direto
+
+// Motor de passo que libera o cartão (driver tipo A4988/DRV8825/TMC).
+// Ajuste os pinos e o número de passos conforme o motor e o driver instalados.
+constexpr uint8_t PINO_STEP_MOTOR = 14;   // pulso de passo (STEP)
+constexpr uint8_t PINO_DIR_MOTOR = 27;    // sentido de rotação (DIR)
+constexpr int16_t PINO_ENABLE_MOTOR = 26; // habilitação (ENABLE); usar -1 se não houver
+constexpr uint16_t PASSOS_POR_REVOLUCAO = 200; // ex.: 200 para motor 1.8° com driver em passo cheio
+constexpr uint32_t INTERVALO_STEP_US = 1000;   // tempo de cada nível do pulso
+constexpr uint8_t DIRECAO_LIBERACAO = HIGH;    // sentido que abre a comporta do cartão
 
 WiFiClient clienteWifi;
 PubSubClient mqtt(clienteWifi);
@@ -40,7 +48,7 @@ void publicarUidRfid(const String& uid) {
 
   char payload[256];
   const size_t tamanho = serializeJson(evento, payload, sizeof(payload));
-  if (tamanho == 0 || !mqtt.publish(topicoEventos.c_str(), payload, false)) {
+  if (tamanho == 0 || !mqtt.publish(topicoEventos.c_str(), payload, 1, false)) {
     Serial.println("Falha ao publicar a leitura RFID.");
     return;
   }
@@ -59,19 +67,26 @@ String uidParaTexto(byte* bytes, byte tamanho) {
   return uid;
 }
 
-// Aciona a saída do dispenser depois de receber um comando válido do backend.
-void liberarTag(int posicao) {
-  if (posicao < 0) {
-    Serial.println("Comando sem posição de tag; dispenser não acionado.");
-    return;
+// Executa meia rotação no motor de passo para liberar o cartão na comporta.
+// Chamada quando o backend confirma a senha e envia o comando LIBERAR_TAG.
+void liberarComMotorDePasso() {
+  Serial.println("Acionando motor de passo: meia rotação para liberar o cartão.");
+
+  if (PINO_ENABLE_MOTOR >= 0) digitalWrite(PINO_ENABLE_MOTOR, LOW); // ENABLE ativo em nível baixo
+  digitalWrite(PINO_DIR_MOTOR, DIRECAO_LIBERACAO);
+  delay(5);
+
+  const uint16_t passos = PASSOS_POR_REVOLUCAO / 2;
+  for (uint16_t i = 0; i < passos; i++) {
+    digitalWrite(PINO_STEP_MOTOR, HIGH);
+    delayMicroseconds(INTERVALO_STEP_US);
+    digitalWrite(PINO_STEP_MOTOR, LOW);
+    delayMicroseconds(INTERVALO_STEP_US);
   }
 
-  Serial.printf("Liberando tag da posição %d.\n", posicao);
-  // O GPIO aciona somente a entrada de um módulo/driver externo.
-  // Ajuste o pino e a duração ao mecanismo instalado no dispenser.
-  digitalWrite(PINO_ATUADOR, HIGH);
-  delay(600);
-  digitalWrite(PINO_ATUADOR, LOW);
+  delay(300); // pausa para o cartão terminar de sair da comporta
+  if (PINO_ENABLE_MOTOR >= 0) digitalWrite(PINO_ENABLE_MOTOR, HIGH); // desabilita o driver
+  Serial.println("Meia rotação concluída. Aguarde a retirada do cartão.");
 }
 
 // Trata comandos de liberação e mostra os resultados das consultas RFID.
@@ -91,7 +106,7 @@ void aoReceberMqtt(char* topico, byte* payload, unsigned int tamanho) {
   }
 
   if (String(topico) == topicoComandos && String(mensagem["acao"] | "") == "LIBERAR_TAG") {
-    liberarTag(mensagem["posicao"] | -1);
+    liberarComMotorDePasso();
   }
 }
 // Mantém o Wi-Fi conectado antes de iniciar o tráfego MQTT.
@@ -137,8 +152,14 @@ void conectarMqtt() {
 // Inicializa RFID, Wi-Fi e tópicos exclusivos do totem cadastrado.
 void setup() {
   Serial.begin(115200);
-  pinMode(PINO_ATUADOR, OUTPUT);
-  digitalWrite(PINO_ATUADOR, LOW);
+  pinMode(PINO_STEP_MOTOR, OUTPUT);
+  pinMode(PINO_DIR_MOTOR, OUTPUT);
+  digitalWrite(PINO_STEP_MOTOR, LOW);
+  digitalWrite(PINO_DIR_MOTOR, LOW);
+  if (PINO_ENABLE_MOTOR >= 0) {
+    pinMode(PINO_ENABLE_MOTOR, OUTPUT);
+    digitalWrite(PINO_ENABLE_MOTOR, HIGH); // driver desligado até a liberação
+  }
 
   SPI.begin(18, 19, 23, PINO_SDA_RFID);
   leitor.PCD_Init();

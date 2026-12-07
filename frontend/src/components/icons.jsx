@@ -126,3 +126,12 @@ export function IconSpark({ className = "h-8 w-8" }) {
     </svg>
   );
 }
+
+export function IconDelete({ className = "h-7 w-7" }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+      <path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7 6-7Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="m12 9 6 6M18 9l-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
