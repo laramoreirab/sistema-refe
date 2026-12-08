@@ -73,15 +73,36 @@ class TotemController {
   }
 
   // Informa o andamento da dispensação para a tela aguardar a entrega da tag.
+    // Informa o andamento da dispensação para a tela aguardar a entrega da tag.
   static async statusDispensacao(req, res, next) {
     try {
       const dispensacao = await prisma.dispensacao.findUnique({
         where: { id: req.params.id },
-        select: { id: true, status: true, expiraEm: true, totemId: true },
+        select: { id: true, status: true, expiraEm: true, totemId: true, tagId: true },
       });
       if (!dispensacao || dispensacao.totemId !== req.totem.id) {
         throw ApiError.naoEncontrado('Dispensação');
       }
+
+      // Prazo vencido: encerra a retirada e devolve o cartão ao estoque.
+      const abertas = ['SOLICITADA', 'TAG_RESERVADA', 'ENVIADA_AO_TOTEM', 'LIBERANDO'];
+      if (abertas.includes(dispensacao.status) && dispensacao.expiraEm <= new Date()) {
+        await prisma.$transaction(async (tx) => {
+          const { count } = await tx.dispensacao.updateMany({
+            where: { id: dispensacao.id, status: { in: abertas } },
+            data: { status: 'EXPIRADA' },
+          });
+          if (!count) return;
+          dispensacao.status = 'EXPIRADA';
+          if (dispensacao.tagId) {
+            await tx.tag.updateMany({
+              where: { id: dispensacao.tagId, status: 'RESERVADA' },
+              data: { status: 'DISPONIVEL' },
+            });
+          }
+        });
+      }
+
       return res.json({
         sucesso: true,
         dispensacaoId: dispensacao.id,

@@ -10,14 +10,14 @@ const char* WIFI_SSID = "NOME_DA_REDE";
 const char* WIFI_SENHA = "SENHA_DA_REDE";
 
 // EMQX Cloud (use o host do seu cluster e porta TLS 8883)
-const char* MQTT_BROKER = "a15e22d8.aka.us-east-1.emqxsl.com";
+const char* MQTT_BROKER = "......emqxsl.com";
 const uint16_t MQTT_PORTA = 8883;
 const char* MQTT_USUARIO = "totem_esp32";
 const char* MQTT_SENHA = "sistemarefe2026";
 
 // Identificação do totem e tópicos
-const char* TOTEM_ID = "UUID_DO_TOTEM_CADASTRADO_NO_BANCO";
-const char* TOTEM_API_KEY = "CHAVE_PRIVADA_DO_TOTEM";
+const char* TOTEM_ID = "00000000-0000-4000-8000-000000000001";
+const char* TOTEM_API_KEY = "chave-teste-totem-01";
 const char* PREFIXO_TOPICO = "refe/totens";
 
 // Pinagem do leitor RFID.
@@ -36,7 +36,7 @@ constexpr uint8_t SEQUENCIA_PASSOS[4][4] = {
 };
 
 // 512 ciclos de 4 passos = 2048 passos (~1 volta completa no eixo de saída).
-constexpr uint16_t CICLOS_POR_REVOLUCAO = 512;
+constexpr uint16_t CICLOS_POR_REVOLUCAO = 256;
 constexpr uint32_t INTERVALO_PASSO_MS = 5;
 constexpr bool SENTIDO_HORARIO = true; // false para inverter o sentido da rotação
 
@@ -53,14 +53,14 @@ unsigned long ultimaTentativaMqttMs = 0;
 
 // Envia um evento RFID ao backend com a chave que identifica o equipamento.
 void publicarUidRfid(const String& uid) {
-  StaticJsonDocument<256> evento;
+  JsonDocument evento;
   evento["tipo"] = "RFID_SCAN";
   evento["uidRfid"] = uid;
   evento["apiKey"] = TOTEM_API_KEY;
 
   char payload[256];
   const size_t tamanho = serializeJson(evento, payload, sizeof(payload));
-  if (tamanho == 0 || !mqtt.publish(topicoEventos.c_str(), payload, 1, false)) {
+  if (tamanho == 0 || !mqtt.publish(topicoEventos.c_str(), payload, false)) {
     Serial.println("Falha ao publicar a leitura RFID.");
     return;
   }
@@ -124,7 +124,7 @@ void aoReceberMqtt(char* topico, byte* payload, unsigned int tamanho) {
     return;
   }
 
-  StaticJsonDocument<512> mensagem;
+  JsonDocument mensagem;
   const DeserializationError erro = deserializeJson(mensagem, payload, tamanho);
   if (erro) {
     Serial.println("Comando MQTT inválido.");

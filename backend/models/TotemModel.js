@@ -55,7 +55,7 @@ export async function prepararRetirada(senha, totemId, ipOrigem) {
     });
     if (!tag) return { ok: false, motivo: 'SEM_TAG_DISPONIVEL' };
 
-    const expiraEm = new Date(agora.getTime() + 2 * 60 * 1000);
+    const expiraEm = new Date(agora.getTime() + 45 * 1000);
     const reserva = await tx.tag.updateMany({ where: { id: tag.id, status: 'DISPONIVEL' }, data: { status: 'RESERVADA' } });
     if (reserva.count !== 1) return { ok: false, motivo: 'SEM_TAG_DISPONIVEL' };
 
