@@ -16,8 +16,8 @@ const char* MQTT_USUARIO = "totem_esp32";
 const char* MQTT_SENHA = "sistemarefe2026";
 
 // Identificação do totem e tópicos
-const char* TOTEM_ID = "UUID_DO_TOTEM_CADASTRADO_NO_BANCO";
-const char* TOTEM_API_KEY = "CHAVE_PRIVADA_DO_TOTEM";
+const char* TOTEM_ID = "00000000-0000-4000-8000-000000000001";
+const char* TOTEM_API_KEY = "chave-teste-totem-01";
 const char* PREFIXO_TOPICO = "refe/totens";
 
 // Pinagem do leitor RFID.
