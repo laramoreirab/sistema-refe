@@ -92,7 +92,7 @@ export default function ExtratoPage() {
             </div>
           ) : null}
 
-          <p className="relative mt-auto hidden max-w-[250px] pt-8 font-hand text-[2rem] font-semibold leading-tight text-ink md:block">
+          <p className="relative mt-auto hidden max-w-[250px] pt-8 font-hand text-[1.75rem] font-semibold leading-tight text-ink md:block">
             <IconSpark className="absolute -left-2 -top-4 h-7 w-7" />
             Mais autonomia para você e mais organização para o RU.
           </p>
@@ -172,7 +172,7 @@ export default function ExtratoPage() {
             </Link>
           </div>
 
-          <p className="relative mt-6 max-w-[240px] font-hand text-3xl font-semibold leading-tight text-ink md:hidden">
+          <p className="relative mt-6 max-w-[240px] font-hand text-2xl font-semibold leading-tight text-ink md:hidden">
             Mais autonomia para você e mais organização para o RU.
           </p>
         </section>

@@ -63,9 +63,14 @@ export default function BoasVindasPage() {
           <p className="mt-3 max-w-md text-base font-semibold text-muted md:text-lg">
             Escolha uma opção para continuar.
           </p>
-          <p className="relative order-4 mt-2 max-w-[220px] font-hand text-[1.7rem] font-semibold leading-tight text-ink md:text-3xl lg:order-none lg:mt-16">
-            Seu intervalo é curto demais pra ficar em fila.
-          </p>
+          <div className="relative order-4 mt-2 w-fit max-w-[220px] lg:order-none lg:mt-16">
+            <p className="rotate-[-4deg] font-hand text-[1.7rem] font-semibold leading-tight text-ink md:text-3xl">
+              Seu intervalo é curto demais pra ficar em fila.
+            </p>
+            <svg aria-hidden="true" viewBox="0 0 42 44" className="pointer-events-none absolute -right-3 -top-5 h-10 w-10 text-brand md:-right-5 md:-top-6 md:h-12 md:w-12">
+              <path d="M8 20 19 3M18 25 35 12M20 32 38 29" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="3.5" />
+            </svg>
+          </div>
         </div>
 
         <div className="flex flex-col gap-4 md:gap-5">

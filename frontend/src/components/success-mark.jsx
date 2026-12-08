@@ -6,9 +6,9 @@ export function SuccessMark({ className = "" }) {
       {Array.from({ length: 8 }).map((_, index) => (
         <span
           key={index}
-          className="absolute left-1/2 top-1/2 h-5 w-2 rounded-full bg-sun-deep md:h-6"
+          className="absolute left-1/2 top-1/2 h-4 w-1.5 rounded-full bg-sun-deep md:h-5 md:w-2 md:[--ray-offset:-68px]"
           style={{
-            transform: `translate(-50%, -50%) rotate(${index * 45}deg) translateY(-68px)`,
+            transform: `translate(-50%, -50%) rotate(${index * 45}deg) translateY(var(--ray-offset, -58px))`,
           }}
         />
       ))}

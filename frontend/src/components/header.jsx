@@ -31,11 +31,6 @@ export function Header() {
           alt="Refê. Recarregou, validou, comeu."
           className="pointer-events-none absolute left-0 top-[-60%] h-auto w-full max-w-none brightness-0 invert md:top-[-75%]"
         />
-        <span
-          aria-hidden="true"
-          className="absolute rounded-[2px] bg-sun-deep"
-          style={{ left: "49.7%", top: "58%", width: "4.5%", height: "13%" }}
-        />
       </div>
       <div className="text-right leading-none">
         <p className="text-xs font-bold text-white/90 md:text-sm">
