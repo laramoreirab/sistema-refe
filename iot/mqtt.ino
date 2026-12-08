@@ -36,7 +36,7 @@ constexpr uint8_t SEQUENCIA_PASSOS[4][4] = {
 };
 
 // 512 ciclos de 4 passos = 2048 passos (~1 volta completa no eixo de saída).
-constexpr uint16_t CICLOS_POR_REVOLUCAO = 256;
+constexpr uint16_t CICLOS_POR_REVOLUCAO = 512;
 constexpr uint32_t INTERVALO_PASSO_MS = 5;
 constexpr bool SENTIDO_HORARIO = true; // false para inverter o sentido da rotação
 
