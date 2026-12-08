@@ -1,16 +1,21 @@
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <SPI.h>
 #include <MFRC522.h>
 
-// Configure os mesmos dados de broker e chave usados no backend.
+// Wi-Fi
 const char* WIFI_SSID = "NOME_DA_REDE";
 const char* WIFI_SENHA = "SENHA_DA_REDE";
-const char* MQTT_BROKER = "192.168.1.10"; // IP/host do broker alcançável pelo backend e ESP32
-const uint16_t MQTT_PORTA = 1883;
-const char* MQTT_USUARIO = ""; // deixe vazio se o broker não exigir usuário
-const char* MQTT_SENHA = "";
+
+// EMQX Cloud (use o host do seu cluster e porta TLS 8883)
+const char* MQTT_BROKER = "a15e22d8.aka.us-east-1.emqxsl.com";
+const uint16_t MQTT_PORTA = 8883;
+const char* MQTT_USUARIO = "totem_esp32";
+const char* MQTT_SENHA = "sistemarefe2026";
+
+// Identificação do totem e tópicos
 const char* TOTEM_ID = "UUID_DO_TOTEM_CADASTRADO_NO_BANCO";
 const char* TOTEM_API_KEY = "CHAVE_PRIVADA_DO_TOTEM";
 const char* PREFIXO_TOPICO = "refe/totens";
@@ -35,8 +40,8 @@ constexpr uint16_t CICLOS_POR_REVOLUCAO = 512;
 constexpr uint32_t INTERVALO_PASSO_MS = 5;
 constexpr bool SENTIDO_HORARIO = true; // false para inverter o sentido da rotação
 
-WiFiClient clienteWifi;
-PubSubClient mqtt(clienteWifi);
+WiFiClientSecure clienteWifiSecure;
+PubSubClient mqtt(clienteWifiSecure);
 MFRC522 leitor(PINO_SDA_RFID, PINO_RST_RFID);
 String topicoEventos;
 String topicoComandos;
@@ -144,7 +149,7 @@ void conectarWifi() {
   Serial.printf("\nWi-Fi conectado. IP: %s\n", WiFi.localIP().toString().c_str());
 }
 
-// Conecta ao broker e assina os comandos e respostas endereçados a este totem.
+// Conecta ao broker EMQX Cloud e assina os comandos e respostas do totem.
 void conectarMqtt() {
   if (mqtt.connected() || WiFi.status() != WL_CONNECTED) return;
   if (millis() - ultimaTentativaMqttMs < 5000) return;
@@ -152,7 +157,7 @@ void conectarMqtt() {
 
   const String sufixoClientId = String((uint32_t)ESP.getEfuseMac(), HEX);
   clientId = "refe-" + sufixoClientId;
-  Serial.printf("Conectando ao broker MQTT %s:%u...\n", MQTT_BROKER, MQTT_PORTA);
+  Serial.printf("Conectando ao EMQX Cloud %s:%u...\n", MQTT_BROKER, MQTT_PORTA);
 
   bool conectado;
   if (strlen(MQTT_USUARIO) > 0) {
@@ -162,7 +167,8 @@ void conectarMqtt() {
   }
 
   if (!conectado) {
-    Serial.printf("Falha MQTT, código %d. Nova tentativa em 5 s.\n", mqtt.state());
+    Serial.printf("Falha MQTT, código %d (TLS estado %d). Nova tentativa em 5 s.\n",
+                  mqtt.state(), clienteWifiSecure.lastError(nullptr, 0));
     return;
   }
 
@@ -171,7 +177,7 @@ void conectarMqtt() {
   Serial.println("MQTT conectado e inscrito nos tópicos do totem.");
 }
 
-// Inicializa RFID, pinos do motor, Wi-Fi e tópicos exclusivos do totem cadastrado.
+// Inicializa RFID, pinos do motor, TLS/Wi-Fi e tópicos exclusivos do totem.
 void setup() {
   Serial.begin(115200);
 
@@ -186,6 +192,9 @@ void setup() {
   topicoEventos = String(PREFIXO_TOPICO) + "/" + TOTEM_ID + "/eventos";
   topicoComandos = String(PREFIXO_TOPICO) + "/" + TOTEM_ID + "/comandos";
   topicoRespostas = String(PREFIXO_TOPICO) + "/" + TOTEM_ID + "/respostas";
+
+  // Para desenvolvimento/protótipo com EMQX Cloud; em produção final, prefira setCACert().
+  clienteWifiSecure.setInsecure();
 
   mqtt.setServer(MQTT_BROKER, MQTT_PORTA);
   mqtt.setCallback(aoReceberMqtt);
