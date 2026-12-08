@@ -15,18 +15,25 @@ const char* TOTEM_ID = "UUID_DO_TOTEM_CADASTRADO_NO_BANCO";
 const char* TOTEM_API_KEY = "CHAVE_PRIVADA_DO_TOTEM";
 const char* PREFIXO_TOPICO = "refe/totens";
 
-// Pinagem do leitor conforme os arquivos de referência em iot/.
+// Pinagem do leitor RFID.
 constexpr uint8_t PINO_SDA_RFID = 5;
 constexpr uint8_t PINO_RST_RFID = 22;
 
-// Motor de passo que libera o cartão (driver tipo A4988/DRV8825/TMC).
-// Ajuste os pinos e o número de passos conforme o motor e o driver instalados.
-constexpr uint8_t PINO_STEP_MOTOR = 14;   // pulso de passo (STEP)
-constexpr uint8_t PINO_DIR_MOTOR = 27;    // sentido de rotação (DIR)
-constexpr int16_t PINO_ENABLE_MOTOR = 26; // habilitação (ENABLE); usar -1 se não houver
-constexpr uint16_t PASSOS_POR_REVOLUCAO = 200; // ex.: 200 para motor 1.8° com driver em passo cheio
-constexpr uint32_t INTERVALO_STEP_US = 1000;   // tempo de cada nível do pulso
-constexpr uint8_t DIRECAO_LIBERACAO = HIGH;    // sentido que abre a comporta do cartão
+// Pinos de saída (OUTPUT) no ESP32 para IN1, IN2, IN3 e IN4.
+constexpr uint8_t PINOS_BOBINA[4] = {32, 33, 26, 27};
+
+// Sequência de 4 passos (full-step) validada no teste do motor.
+constexpr uint8_t SEQUENCIA_PASSOS[4][4] = {
+  {1, 0, 0, 0},
+  {0, 1, 0, 0},
+  {0, 0, 1, 0},
+  {0, 0, 0, 1}
+};
+
+// 512 ciclos de 4 passos = 2048 passos (~1 volta completa no eixo de saída).
+constexpr uint16_t CICLOS_POR_REVOLUCAO = 512;
+constexpr uint32_t INTERVALO_PASSO_MS = 5;
+constexpr bool SENTIDO_HORARIO = true; // false para inverter o sentido da rotação
 
 WiFiClient clienteWifi;
 PubSubClient mqtt(clienteWifi);
@@ -67,26 +74,40 @@ String uidParaTexto(byte* bytes, byte tamanho) {
   return uid;
 }
 
-// Executa meia rotação no motor de passo para liberar o cartão na comporta.
-// Chamada quando o backend confirma a senha e envia o comando LIBERAR_TAG.
+// Aplica uma fase da sequência de 4 passos nas bobinas do motor.
+void darPasso(uint8_t passo) {
+  for (uint8_t i = 0; i < 4; i++) {
+    digitalWrite(PINOS_BOBINA[i], SEQUENCIA_PASSOS[passo][i]);
+  }
+}
+
+// Desenergiza todas as bobinas após a movimentação.
+void desligarBobinas() {
+  for (uint8_t i = 0; i < 4; i++) {
+    digitalWrite(PINOS_BOBINA[i], LOW);
+  }
+}
+
+// Executa exatamente uma rotação inteira ao receber o comando LIBERAR_TAG.
 void liberarComMotorDePasso() {
-  Serial.println("Acionando motor de passo: meia rotação para liberar o cartão.");
+  Serial.println("Acionando motor de passo: 1 rotação completa.");
 
-  if (PINO_ENABLE_MOTOR >= 0) digitalWrite(PINO_ENABLE_MOTOR, LOW); // ENABLE ativo em nível baixo
-  digitalWrite(PINO_DIR_MOTOR, DIRECAO_LIBERACAO);
-  delay(5);
-
-  const uint16_t passos = PASSOS_POR_REVOLUCAO / 2;
-  for (uint16_t i = 0; i < passos; i++) {
-    digitalWrite(PINO_STEP_MOTOR, HIGH);
-    delayMicroseconds(INTERVALO_STEP_US);
-    digitalWrite(PINO_STEP_MOTOR, LOW);
-    delayMicroseconds(INTERVALO_STEP_US);
+  for (uint16_t ciclo = 0; ciclo < CICLOS_POR_REVOLUCAO; ciclo++) {
+    if (SENTIDO_HORARIO) {
+      for (int8_t passo = 0; passo < 4; passo++) {
+        darPasso(passo);
+        delay(INTERVALO_PASSO_MS);
+      }
+    } else {
+      for (int8_t passo = 3; passo >= 0; passo--) {
+        darPasso(passo);
+        delay(INTERVALO_PASSO_MS);
+      }
+    }
   }
 
-  delay(300); // pausa para o cartão terminar de sair da comporta
-  if (PINO_ENABLE_MOTOR >= 0) digitalWrite(PINO_ENABLE_MOTOR, HIGH); // desabilita o driver
-  Serial.println("Meia rotação concluída. Aguarde a retirada do cartão.");
+  desligarBobinas();
+  Serial.println("Rotação completa concluída.");
 }
 
 // Trata comandos de liberação e mostra os resultados das consultas RFID.
@@ -109,6 +130,7 @@ void aoReceberMqtt(char* topico, byte* payload, unsigned int tamanho) {
     liberarComMotorDePasso();
   }
 }
+
 // Mantém o Wi-Fi conectado antes de iniciar o tráfego MQTT.
 void conectarWifi() {
   if (WiFi.status() == WL_CONNECTED) return;
@@ -149,16 +171,13 @@ void conectarMqtt() {
   Serial.println("MQTT conectado e inscrito nos tópicos do totem.");
 }
 
-// Inicializa RFID, Wi-Fi e tópicos exclusivos do totem cadastrado.
+// Inicializa RFID, pinos do motor, Wi-Fi e tópicos exclusivos do totem cadastrado.
 void setup() {
   Serial.begin(115200);
-  pinMode(PINO_STEP_MOTOR, OUTPUT);
-  pinMode(PINO_DIR_MOTOR, OUTPUT);
-  digitalWrite(PINO_STEP_MOTOR, LOW);
-  digitalWrite(PINO_DIR_MOTOR, LOW);
-  if (PINO_ENABLE_MOTOR >= 0) {
-    pinMode(PINO_ENABLE_MOTOR, OUTPUT);
-    digitalWrite(PINO_ENABLE_MOTOR, HIGH); // driver desligado até a liberação
+
+  for (uint8_t i = 0; i < 4; i++) {
+    pinMode(PINOS_BOBINA[i], OUTPUT);
+    digitalWrite(PINOS_BOBINA[i], LOW);
   }
 
   SPI.begin(18, 19, 23, PINO_SDA_RFID);
