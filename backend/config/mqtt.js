@@ -49,11 +49,15 @@ async function receberEventoTotem(topico, payload) {
       return;
     }
 
+    // Avisa a tela imediatamente que há uma leitura em andamento.
+    ultimasLeiturasRfid.set(totemId, { resultado: 'PROCESSANDO', recebidoEm: new Date().toISOString() });
+
     await prisma.totem.update({ where: { id: totemId }, data: { ultimoContatoEm: new Date() } });
     const resposta = await processarLeituraRfid(String(evento.uidRfid).trim(), totemId);
     publicarResposta(topicoResposta, resposta);
     registrarLeituraRfid(totemId, resposta);
   } catch (erro) {
+    ultimasLeiturasRfid.delete(totemId);
     console.error('Falha ao processar evento MQTT do totem:', erro.message);
     publicarResposta(topicoResposta, { tipo: 'ERRO', mensagem: 'Não foi possível processar a leitura RFID.' });
   }
@@ -61,7 +65,10 @@ async function receberEventoTotem(topico, payload) {
 
 // Registra o resultado da leitura para a tela do totem buscar por HTTP.
 function registrarLeituraRfid(totemId, resposta) {
-  if (!resposta || resposta.tipo !== 'RESULTADO_RFID') return;
+  if (resposta?.tipo !== 'RESULTADO_RFID') {
+    ultimasLeiturasRfid.delete(totemId);
+    return;
+  }
   ultimasLeiturasRfid.set(totemId, { ...resposta, recebidoEm: new Date().toISOString() });
 }
 

@@ -171,10 +171,6 @@ export default function ExtratoPage() {
               Encerrar atendimento
             </Link>
           </div>
-
-          <p className="relative mt-6 max-w-[240px] font-hand text-2xl font-semibold leading-tight text-ink md:hidden">
-            Mais autonomia para você e mais organização para o RU.
-          </p>
         </section>
       </div>
     </Screen>

@@ -108,8 +108,11 @@ export default function SenhaPage() {
           </div>
 
           {erro ? (
-            <p className="mt-2 flex max-w-[340px] items-center justify-center gap-2 rounded-xl bg-peach px-3 py-2 text-center text-[10px] font-extrabold text-warn md:mt-4 md:max-w-md md:rounded-2xl md:px-4 md:py-3 md:text-base" role="alert">
-              <IconAlert className="shrink-0" />
+            <p
+              className="mt-2 flex w-full max-w-[340px] items-center justify-center gap-1.5 rounded-xl bg-peach px-3 py-2 text-center text-[10px] font-extrabold text-warn md:mt-4 md:max-w-md md:gap-2 md:rounded-2xl md:px-4 md:py-3.5 md:text-base"
+              role="alert"
+            >
+              <IconAlert className="h-4 w-4 shrink-0 md:mt-0.5 md:h-5 md:w-5" />
               {erro}
             </p>
           ) : (
@@ -130,13 +133,15 @@ export default function SenhaPage() {
           </button>
         </div>
 
-        <p className="mx-auto mb-7 flex w-fit items-center justify-center gap-1.5 text-left text-[9px] font-bold text-muted md:mb-8 md:gap-2 md:text-base">
-          <IconHelp className="h-3.5 w-3.5 shrink-0 text-brand md:h-4 md:w-4" />
-          <span>
+        <div className="mb-7 flex w-full flex-col items-center gap-1.5 text-[10px] font-extrabold text-ink/80 md:mb-8 md:gap-2 md:text-base">
+          <span className="underline underline-offset-4">
             Problemas com a senha?
-            <span className="mt-0.5 block font-semibold">Procure um atendente.</span>
           </span>
-        </p>
+          <div className="flex items-center gap-2 md:gap-2.5">
+            <IconHelp className="h-5 w-5 shrink-0 text-brand md:h-6 md:w-6" />
+            <span className="font-bold">Procure um atendente.</span>
+          </div>
+        </div>
       </div>
     </Screen>
   );

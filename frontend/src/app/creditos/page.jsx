@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { IconArrowRight, IconList, IconLogout } from "@/components/icons";
 import { Screen } from "@/components/screen";
 import { SuccessMark } from "@/components/success-mark";
-import { formatarReais, lerAluno } from "@/lib/sessao";
+import { CHAVE_ULTIMA_LEITURA, formatarReais, lerAluno } from "@/lib/sessao";
 
 // Valor médio de uma refeição usado apenas para exibir a estimativa de refeições.
 const VALOR_REFEICAO_CENTAVOS = 710;
@@ -22,6 +22,8 @@ export default function CreditosPage() {
       router.replace("/");
       return;
     }
+    // Só marca a leitura como vista quando esta tela realmente abriu.
+    if (dados.recebidoEm) sessionStorage.setItem(CHAVE_ULTIMA_LEITURA, dados.recebidoEm);
     setAluno(dados);
     setCarregando(false);
   }, [router]);

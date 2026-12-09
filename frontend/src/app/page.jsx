@@ -16,43 +16,65 @@ const MENSAGENS_ERRO = {
 export default function BoasVindasPage() {
   const router = useRouter();
   const [aviso, setAviso] = useState("");
+  const [lendo, setLendo] = useState(false);
   const processada = useRef(null);
 
   useEffect(() => {
     let ativo = true;
-    const ultimoEmSessao = sessionStorage.getItem(CHAVE_ULTIMA_LEITURA);
-    processada.current = ultimoEmSessao;
+    let espera;
+    processada.current = sessionStorage.getItem(CHAVE_ULTIMA_LEITURA);
+    router.prefetch("/creditos"); // baixa a próxima tela com antecedência
 
     async function consultar() {
       try {
         const { dados } = await ultimaLeituraRfid();
-        if (!ativo || !dados?.disponivel) return;
-        const leitura = dados.leitura;
-        if (!leitura || leitura.recebidoEm === processada.current) return;
+        if (!ativo) return;
+        const leitura = dados?.leitura;
+        setLendo(leitura?.resultado === "PROCESSANDO");
+        if (!leitura || leitura.resultado === "PROCESSANDO") return;
+        if (leitura.recebidoEm === processada.current) return;
         processada.current = leitura.recebidoEm;
-        sessionStorage.setItem(CHAVE_ULTIMA_LEITURA, leitura.recebidoEm);
 
         if (leitura.resultado === "CREDITOS_CONFIRMADOS" || leitura.resultado === "SEM_CREDITOS") {
-          salvarAluno({ ...(leitura.aluno ?? {}), resultado: leitura.resultado });
+          ativo = false; // para de consultar e mantém o carregamento até a troca
+          setLendo(true);
+          salvarAluno({ ...(leitura.aluno ?? {}), resultado: leitura.resultado, recebidoEm: leitura.recebidoEm });
           router.push("/creditos");
           return;
         }
+        sessionStorage.setItem(CHAVE_ULTIMA_LEITURA, leitura.recebidoEm);
         setAviso(MENSAGENS_ERRO[leitura.resultado] ?? "Não foi possível validar a carteirinha.");
       } catch {
-        // Backend indisponível: mantém a tela inicial e tenta novamente no próximo ciclo.
+        // Backend indisponível: tenta novamente no próximo ciclo.
+        if (ativo) setLendo(false);
       }
     }
 
-    consultar();
-    const intervalo = setInterval(consultar, 2000);
+    // A próxima consulta só começa depois que a anterior termina.
+    async function ciclo() {
+      await consultar();
+      if (ativo) espera = setTimeout(ciclo, 800);
+    }
+
+    ciclo();
     return () => {
       ativo = false;
-      clearInterval(intervalo);
+      clearTimeout(espera);
     };
   }, [router]);
 
   return (
     <Screen variant="boasVindas">
+      {lendo ? (
+        <div role="status" className="fixed inset-0 z-40 grid place-items-center bg-cream">
+          <div className="text-center">
+            <p className="text-2xl font-extrabold text-ink md:text-4xl">Lendo sua carteirinha...</p>
+            <div className="mx-auto mt-4 h-1.5 w-40 overflow-hidden rounded-full bg-ink/10">
+              <div className="animate-waitbar h-full w-10 rounded-full bg-brand" />
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className="relative z-10 mx-auto grid min-h-[calc(100dvh-var(--header-h))] w-full max-w-6xl content-center gap-8 px-6 py-8 md:px-10 md:py-10 lg:grid-cols-2 lg:items-center lg:gap-x-16 lg:px-14">
         <div className="contents lg:flex lg:min-h-[26rem] lg:flex-col lg:justify-center">
           <h1 className="max-w-xl text-[2.6rem] font-extrabold leading-[1.02] tracking-tight text-ink md:text-6xl lg:text-7xl">
